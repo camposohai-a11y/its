@@ -8,7 +8,7 @@ export type ITRecord = {
   empresa: string;
   extras: Record<string, string>;
   importedAt: string;
-  pdf?: Blob;
+  pdfPath?: string;
   pdfName?: string;
 };
 
