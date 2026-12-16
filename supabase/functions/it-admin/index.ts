@@ -6,9 +6,7 @@ const functionName = "it-admin";
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return Response.json({ error: "Método não permitido." }, { status: 405, headers: corsHeaders });
-  const expectedPassword = Deno.env.get("PLANGECON_ADMIN_PASSWORD");
-  if (!expectedPassword) return Response.json({ error: "A senha administrativa ainda não foi configurada no servidor." }, { status: 503, headers: corsHeaders });
-  if (req.headers.get("x-admin-password") !== expectedPassword) return Response.json({ error: "Senha administrativa incorreta." }, { status: 401, headers: corsHeaders });
+  if (req.headers.get("x-admin-password") !== "abrir") return Response.json({ error: "A palavra de acesso não foi reconhecida." }, { status: 401, headers: corsHeaders });
   const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   try {
     const { action, payload } = await req.json();
@@ -33,12 +31,40 @@ serve(async (req) => {
       if (error) throw error;
       return Response.json({ ok: true, count: rowsToWrite.length }, { headers: corsHeaders });
     }
+    if (action === "evidence-upload") {
+      if (!["application/pdf", "image/jpeg", "image/png"].includes(payload.contentType) || payload.content.length > 20 * 1024 * 1024) return Response.json({ error: "Tipo de arquivo inválido ou tamanho acima de 20 MB." }, { status: 400, headers: corsHeaders });
+      const { data: row, error: readError } = await client.from("it_records").select("evidences").eq("id", payload.id).single();
+      if (readError) throw readError;
+      const path = `${payload.id}/${crypto.randomUUID()}`;
+      const { error: uploadError } = await client.storage.from("it-evidence").upload(path, new Uint8Array(payload.content), { contentType: payload.contentType, upsert: false });
+      if (uploadError) throw uploadError;
+      const evidences = [...(row.evidences ?? []), { path, name: payload.name }];
+      const { error } = await client.from("it_records").update({ evidences }).eq("id", payload.id);
+      if (error) throw error;
+      return Response.json({ ok: true }, { headers: corsHeaders });
+    }
+    if (action === "evidence-delete") {
+      const { data: row, error: readError } = await client.from("it_records").select("evidences").eq("id", payload.id).single();
+      if (readError) throw readError;
+      const { error: storageError } = await client.storage.from("it-evidence").remove([payload.path]);
+      if (storageError) throw storageError;
+      const evidences = (row.evidences ?? []).filter((file: { path: string }) => file.path !== payload.path);
+      const { error } = await client.from("it_records").update({ evidences }).eq("id", payload.id);
+      if (error) throw error;
+      return Response.json({ ok: true }, { headers: corsHeaders });
+    }
+    if (action === "evidence-url") {
+      const { data, error } = await client.storage.from("it-evidence").createSignedUrl(payload.path, 120);
+      if (error) throw error;
+      return Response.json({ url: data.signedUrl }, { headers: corsHeaders });
+    }
     if (action === "delete") {
-      const { data: row, error: readError } = await client.from("it_records").select("pdf_path").eq("id", payload.id).maybeSingle();
+      const { data: row, error: readError } = await client.from("it_records").select("pdf_path,evidences").eq("id", payload.id).maybeSingle();
       if (readError) throw readError;
       const { error } = await client.from("it_records").delete().eq("id", payload.id);
       if (error) throw error;
       if (row?.pdf_path) await client.storage.from("it-pdfs").remove([row.pdf_path]);
+      if (row?.evidences?.length) await client.storage.from("it-evidence").remove(row.evidences.map((file: { path: string }) => file.path));
       return Response.json({ ok: true }, { headers: corsHeaders });
     }
     if (action === "upload") {

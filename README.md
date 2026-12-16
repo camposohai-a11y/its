@@ -1,25 +1,19 @@
-# Portal Plangecon — Biblioteca Digital de ITs
+# Portal Plangecon — Biblioteca de ITs
 
-Portal React/Vite para consulta compartilhada, importação revisável de planilhas e administração de Instruções de Trabalho. Os registros ficam no Supabase e PDFs no bucket central `it-pdfs`; não há persistência local como fonte oficial.
+Biblioteca online para consulta rápida em campo, com registros centralizados no Supabase. A página inicial permite buscar ITs por título e ID; o detalhe separa o PDF da documentação das evidências de treinamento.
 
-## Backend configurado
+## Administração e arquivos
 
-O projeto usa o Supabase associado ao app. A tabela `public.it_records` foi criada com leitura pública e escrita somente pelo service role no Edge Function `it-admin`. PDFs são lidos do bucket público `it-pdfs`; uploads e exclusões são executados pela função usando a credencial de serviço, nunca exposta ao navegador.
+O acesso discreto ao painel está no rodapé. O painel usa a palavra `abrir`, sem uma autenticação real. Ela está no código público do app e no endpoint: qualquer visitante pode encontrar e usar o painel para cadastrar, editar ou excluir ITs, documentos e evidências. Esse mecanismo é apenas uma barreira visual, não controle de acesso. Não use para dados confidenciais ou evidências pessoais. Para proteção efetiva, substitua por autenticação no servidor antes de publicar com informação sensível.
 
-Configure o segredo `PLANGECON_ADMIN_PASSWORD` para a função `it-admin` em **Supabase → Edge Functions → Manage Secrets**. Sem esse segredo, a área administrativa responde que ainda não está configurada. A senha é validada no servidor, mas é um controle simples compartilhado, não autenticação forte: use apenas como barreira inicial e não para dados confidenciais. Sessão de conveniência fica no `sessionStorage` deste navegador.
+Os registros ficam em `public.it_records`; PDFs de IT no bucket `it-pdfs` (leitura pública); evidências em bucket privado `it-evidence`, com links temporários gerados pelo endpoint. Como a palavra de acesso é pública, evidências também podem ser acessadas por visitantes que descubram o fluxo. Obtenha autorização e não envie informações pessoais/confidenciais até implantar autenticação individual. Não há segredo de service role no cliente.
 
-## Uso e importação
+O painel permite cadastrar/editar/excluir ITs, enviar/substituir a documentação em PDF e adicionar/remover evidências PDF/JPG/PNG. Confirmações aparecem antes de exclusões. A importação de planilhas não faz parte do fluxo principal de manutenção.
 
-- Consulta pública: `/`; detalhe: `/it/:id`; administração: `/admin`.
-- Na administração, informe a senha, importe `.xlsx` ou `.xls`, revise e confirme. Registros que não constam no arquivo não são apagados.
-- Correspondências idênticas reconciliam com a chave estável existente e mantêm o PDF. Linhas com o mesmo ID ART mas conteúdo divergente permanecem como registros separados para análise.
-- Também é possível cadastrar/editar/excluir registros e anexar ou substituir PDFs.
-- Planilha real não fornecida: não foram inventados registros nem validados os 35 itens ou o ID 173640.
+## Dados e publicação
 
-## Publicação e QR Code
-
-Publique o frontend em uma URL estável HTTPS e use essa URL pública como destino do QR Code. A persistência do banco e dos arquivos é centralizada, mas a publicação do frontend ainda precisa ser feita no serviço de hospedagem escolhido. A configuração Supabase já aponta ao projeto associado ao app. Não adicione chaves secretas ao frontend.
+A planilha real não foi fornecida; não foram inventados registros nem validados quantidade ou ID 173640. Os arquivos são vinculados à chave estável da IT. Publique o frontend em uma URL HTTPS estável para compartilhamento e uso em QR Code.
 
 ## Desenvolvimento
 
-Stack: React, TypeScript, Vite, Tailwind, React Router, Supabase JS e SheetJS (`xlsx`). O preview de desenvolvimento é gerenciado pelo ambiente do projeto.
+Stack: React, TypeScript, Vite, Tailwind, React Router, Supabase JS e SheetJS (`xlsx`).

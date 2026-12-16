@@ -10,6 +10,7 @@ export type ITRecord = {
   importedAt: string;
   pdfPath?: string;
   pdfName?: string;
+  evidences: { path: string; name: string }[];
 };
 
-export const emptyRecord = (): ITRecord => ({ id: crypto.randomUUID(), artId: "", nome: "", gerencias: "", status: "", emCampo: "", empresa: "", extras: {}, importedAt: new Date().toISOString() });
+export const emptyRecord = (): ITRecord => ({ id: crypto.randomUUID(), artId: "", nome: "", gerencias: "", status: "", emCampo: "", empresa: "", extras: {}, importedAt: new Date().toISOString(), evidences: [] });
