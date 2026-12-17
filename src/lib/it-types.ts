@@ -1,3 +1,9 @@
+export type ITTopic = {
+  id: string;
+  name: string;
+  createdAt: string;
+};
+
 export type ITRecord = {
   id: string;
   artId: string;
@@ -8,6 +14,7 @@ export type ITRecord = {
   empresa: string;
   extras: Record<string, string>;
   importedAt: string;
+  topicId?: string;
   pdfPath?: string;
   pdfName?: string;
   evidences: { path: string; name: string }[];

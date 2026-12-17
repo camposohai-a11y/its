@@ -16,6 +16,21 @@ serve(async (req) => {
       if (error) throw error;
       return Response.json({ ok: true }, { headers: corsHeaders });
     }
+    if (action === "topic-save") {
+      const name = String(payload.name ?? "").trim();
+      if (!name) return Response.json({ error: "Informe o nome do tópico." }, { status: 400, headers: corsHeaders });
+      const { error } = await client.from("it_topics").upsert({ id: payload.id, name });
+      if (error) throw error;
+      return Response.json({ ok: true }, { headers: corsHeaders });
+    }
+    if (action === "topic-delete") {
+      if (payload.moveToTopicId === payload.id) return Response.json({ error: "Escolha outro tópico ou deixe as ITs sem tópico." }, { status: 400, headers: corsHeaders });
+      const { error: moveError } = await client.from("it_records").update({ topic_id: payload.moveToTopicId ?? null }).eq("topic_id", payload.id);
+      if (moveError) throw moveError;
+      const { error } = await client.from("it_topics").delete().eq("id", payload.id);
+      if (error) throw error;
+      return Response.json({ ok: true }, { headers: corsHeaders });
+    }
     if (action === "import") {
       const rows = payload as Record<string, unknown>[];
       const { data: existing, error: readError } = await client.from("it_records").select("*");
@@ -25,7 +40,7 @@ serve(async (req) => {
         const matchIndex = available.findIndex(current => current.art_id === row.art_id && current.nome === row.nome && current.gerencias === row.gerencias && current.status === row.status && current.em_campo === row.em_campo && current.empresa === row.empresa && JSON.stringify(current.extras ?? {}) === JSON.stringify(row.extras ?? {}));
         if (matchIndex < 0) return row;
         const [match] = available.splice(matchIndex, 1);
-        return { ...row, id: match.id, pdf_path: match.pdf_path, pdf_name: match.pdf_name };
+        return { ...row, id: match.id, pdf_path: match.pdf_path, pdf_name: match.pdf_name, evidences: match.evidences ?? [], topic_id: match.topic_id ?? null };
       });
       const { error } = await client.from("it_records").upsert(rowsToWrite);
       if (error) throw error;
